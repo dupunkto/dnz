@@ -9,12 +9,12 @@ HOSTS_FILE=/run/hosts
 CONFIG_FILE=/run/dnsmasq.conf
 
 die() {
-  echo "resolver: $1" >&2
+  echo "dnz: $1" >&2
   exit 1
 }
 
 warn() {
-  echo "resolver: $1" >&2
+  echo "dnz: $1" >&2
 }
 
 resolve() {
@@ -79,7 +79,7 @@ watch() {
       kill -HUP 1
     done
 
-  warn "resolver: lost docker events stream"
+  warn "lost docker events stream"
   kill 1
 }
 
