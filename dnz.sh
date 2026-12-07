@@ -18,7 +18,10 @@ warn() {
 }
 
 resolve() {
-  getent ahostsv4 "$1" | awk '{ print $1; exit }' | grep . || die "can't resolve $1"
+  getent ahostsv4 "$1" | awk '{ print $1; exit }' | grep . || {
+    warn "can't resolve $1, skipping"
+    return 1
+  }
 }
 
 gateway() {
@@ -49,7 +52,7 @@ build_config() {
 
   for node in $NODES; do
     [ "$node" = "$NODE" ] && continue
-    ip=$(resolve "$node.$DOMAIN")
+    ip=$(resolve "$node.$DOMAIN") || continue
     echo "server=/$node.$DOMAIN/$ip"
   done
 }
