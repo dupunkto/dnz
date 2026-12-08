@@ -6,7 +6,10 @@ set -eu
 
 ZONE=$NODE.$DOMAIN
 HOSTS_FILE=/run/hosts
+PEERS_FILE=/run/peers
 CONFIG_FILE=/run/dnsmasq.conf
+
+REFRESH=${REFRESH:-60}
 
 die() {
   echo "dnz: $1" >&2
@@ -45,11 +48,14 @@ build_config() {
 	bind-dynamic
 	no-hosts
 	addn-hosts=$HOSTS_FILE
+	servers-file=$PEERS_FILE
 	local=/$ZONE/
 	local-ttl=5
 	conf-dir=/etc/dnz/config.d
 	EOF
+}
 
+build_peers() {
   for node in $NODES; do
     [ "$node" = "$NODE" ] && continue
     ip=$(resolve "$node.$DOMAIN") || continue
@@ -86,11 +92,26 @@ watch() {
   kill 1
 }
 
+refresh() {
+  while sleep $REFRESH; do
+    build_peers > $PEERS_FILE.new
+
+    if cmp -s $PEERS_FILE.new $PEERS_FILE; then
+      rm -f $PEERS_FILE.new
+    else
+      mv $PEERS_FILE.new $PEERS_FILE
+      kill -HUP 1
+    fi
+  done
+}
+
 since=$(date +%s)
 
 build_config > $CONFIG_FILE
+build_peers > $PEERS_FILE
 build_hosts > $HOSTS_FILE
 
 watch "$since" &
+refresh &
 
 exec dnsmasq --keep-in-foreground --log-facility=- --conf-file=$CONFIG_FILE
