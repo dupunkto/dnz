@@ -21,7 +21,11 @@ warn() {
 }
 
 resolve() {
-  getent ahostsv4 "$1" | awk '{ print $1; exit }' | grep . || {
+  if [ -n "${RESOLVER:-}" ]; then
+    nslookup -type=a "$1" "$RESOLVER" 2>/dev/null | awk '/^Name:/ { n = 1 } n && /^Address/ { print $NF; exit }'
+  else
+    getent ahostsv4 "$1" | awk '{ print $1; exit }'
+  fi | grep . || {
     warn "can't resolve $1, skipping"
     return 1
   }
